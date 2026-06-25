@@ -8,6 +8,7 @@ import { CustomerSupport, CustomerSupportSchema } from '../schemas/customer-supp
 import { JobApplication, JobApplicationSchema } from '../schemas/job-application.schema';
 import { AuctionProduct, AuctionProductSchema } from '../schemas/auction-product.schema';
 import { Auction, AuctionSchema } from '../schemas/auction.schema';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
@@ -19,10 +20,10 @@ import { Auction, AuctionSchema } from '../schemas/auction.schema';
       { name: AuctionProduct.name, schema: AuctionProductSchema },
       { name: Auction.name, schema: AuctionSchema },
     ]),
+    AuthModule,
   ],
   controllers: [AdminController],
   providers: [AdminService],
   exports: [AdminService],
 })
 export class AdminModule {}
-

@@ -69,6 +69,21 @@ export class AuthService {
       );
   }
 
+  adminLogin(email: string, password: string): Observable<{ token: string; message: string }> {
+    return this.http
+      .post<{ token: string; message: string }>(`${environment.apiUrl}/admin/login`, {
+        email,
+        password,
+      })
+      .pipe(
+        tap((response) => {
+          // Store admin token and set authenticated flag
+          sessionStorage.setItem('adminToken', response.token);
+          sessionStorage.setItem('adminAuthenticated', 'true');
+        }),
+      );
+  }
+
   // Get access token for API requests
   getAccessToken(): string | null {
     return (
@@ -182,6 +197,15 @@ export class AuthService {
 
   googleSignIn(credential: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.apiUrl}/google-signin`, { credential }).pipe(
+      tap((response) => {
+        this.setTokens(response.accessToken, response.refreshToken, true);
+        this.setUser(response.user, true);
+      }),
+    );
+  }
+
+  googleCodeSignIn(code: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.apiUrl}/google-code-signin`, { code }).pipe(
       tap((response) => {
         this.setTokens(response.accessToken, response.refreshToken, true);
         this.setUser(response.user, true);

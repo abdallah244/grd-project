@@ -251,36 +251,34 @@
           }}</small>
         </div>
 
-        <!-- Auction Duration -->
+        <!-- Auction End Time -->
         <div class="form-group">
-          <label class="form-label" for="durationInSeconds">
-            <i class="fas fa-clock"></i>
+          <label class="form-label" for="endTime">
+            <i class="fas fa-calendar-alt"></i>
             <span
-              >{{ isArabic() ? 'مدة المزاد' : 'Auction Duration' }}
+              >{{ isArabic() ? 'وقت انتهاء المزاد' : 'Auction End Time' }}
               <span class="required">*</span></span
             >
           </label>
-          <select
-            id="durationInSeconds"
-            formControlName="durationInSeconds"
+          <input
+            type="datetime-local"
+            id="endTime"
+            formControlName="endTime"
             class="form-input"
             [class.invalid]="
-              sellForm.get('durationInSeconds')?.invalid &&
-              sellForm.get('durationInSeconds')?.touched
+              sellForm.get('endTime')?.invalid &&
+              sellForm.get('endTime')?.touched
             "
-          >
-            @for (option of getDurationOptions(); track option.value) {
-              <option [value]="option.value">{{ isArabic() ? option.label : option.en }}</option>
-            }
-          </select>
+            [min]="minDateTime"
+          />
           @if (
-            sellForm.get('durationInSeconds')?.hasError('required') &&
-            sellForm.get('durationInSeconds')?.touched
+            sellForm.get('endTime')?.hasError('required') &&
+            sellForm.get('endTime')?.touched
           ) {
             <span class="error-text">{{ required() }}</span>
           }
           <small class="form-hint">{{
-            isArabic() ? 'المدة التي سيستمر فيها المزاد' : 'The duration the auction will last'
+            isArabic() ? 'اختر التاريخ والوقت الذي تريد أن ينتهي فيه المزاد' : 'Select the date and time you want the auction to end'
           }}</small>
         </div>
 

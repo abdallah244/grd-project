@@ -5,8 +5,8 @@ import {
   OnInit,
   OnDestroy,
   computed,
-  effect,
   NgZone,
+  AfterViewInit,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -27,7 +27,7 @@ declare const FB: any;
   templateUrl: './login.component.html',
   styleUrl: './login.component.sass',
 })
-export class LoginComponent implements OnInit, OnDestroy {
+export class LoginComponent implements OnInit, OnDestroy, AfterViewInit {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
@@ -103,6 +103,32 @@ export class LoginComponent implements OnInit, OnDestroy {
         }
       });
       this.subscriptions.add(emailSub);
+    }
+  }
+
+  ngAfterViewInit() {
+    this.initGoogleSignIn();
+  }
+
+  private googleCodeClient: any;
+
+  async initGoogleSignIn() {
+    try {
+      await loadGoogleSdk();
+      this.googleCodeClient = google.accounts.oauth2.initCodeClient({
+        client_id: environment.googleClientId,
+        scope: 'email profile openid',
+        ux_mode: 'popup',
+        callback: (response: any) => {
+          this.ngZone.run(() => {
+            if (response.code) {
+              this.handleGoogleCode(response.code);
+            }
+          });
+        },
+      });
+    } catch (error) {
+      console.error('Error initializing Google Sign-In:', error);
     }
   }
 
@@ -290,47 +316,18 @@ export class LoginComponent implements OnInit, OnDestroy {
     }
   }
 
-  async loginWithGoogle() {
-    this.error.set(null);
-    this.isLoading.set(true);
-    try {
-      await loadGoogleSdk();
-      google.accounts.id.initialize({
-        client_id: environment.googleClientId,
-        callback: (response: any) => {
-          this.ngZone.run(() => {
-            this.handleGoogleCredential(response.credential);
-          });
-        },
-      });
-      google.accounts.id.prompt((notification: any) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          // Fallback: show the One Tap popup as a button click
-          google.accounts.id.renderButton(document.createElement('div'), { type: 'standard' });
-          // Use popup mode instead
-          google.accounts.oauth2.initCodeClient({
-            client_id: environment.googleClientId,
-            scope: 'email profile',
-            callback: () => {},
-          });
-          // If One Tap is blocked, try the redirect flow
-          this.ngZone.run(() => {
-            this.isLoading.set(false);
-            // Fallback to popup
-            google.accounts.id.prompt();
-          });
-        }
-      });
-    } catch {
-      this.isLoading.set(false);
-      this.error.set('Google Sign-In is not available. Please try again.');
+  loginWithGoogle() {
+    if (this.googleCodeClient) {
+      this.googleCodeClient.requestCode();
+    } else {
+      this.error.set('Google Sign-In is not initialized. Please refresh.');
     }
   }
 
-  private handleGoogleCredential(credential: string) {
+  private handleGoogleCode(code: string) {
     this.isLoading.set(true);
     this.error.set(null);
-    const sub = this.authService.googleSignIn(credential).subscribe({
+    const sub = this.authService.googleCodeSignIn(code).subscribe({
       next: () => {
         this.isLoading.set(false);
         this.currentStep.set(5); // Success step

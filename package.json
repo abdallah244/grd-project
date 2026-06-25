@@ -1,8 +1,19 @@
 {
   "name": "mazzady-monorepo",
   "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
   "scripts": {
-    "build:backend": "cd backend && npm install --legacy-peer-deps && npm run build",
-    "build:frontend": "cd frontend && npm install --legacy-peer-deps && npm run build"
+    "postinstall": "node -e \"const fs = require('fs'); if (!fs.existsSync('backend/.env') && fs.existsSync('backend/.env.example')) { fs.copyFileSync('backend/.env.example', 'backend/.env'); console.log('Created backend/.env file from backend/.env.example successfully.'); }\"",
+    "install:all": "npm install --legacy-peer-deps",
+    "install:backend": "cd backend && npm install --legacy-peer-deps",
+    "install:frontend": "cd frontend && npm install --legacy-peer-deps",
+    "start:backend": "node init && cd backend && npm run start:dev",
+    "start:frontend": "node init && cd frontend && npm start",
+    "start:all": "node init && npx concurrently -n \"backend,frontend\" -c \"blue,green\" \"npm run start:backend\" \"npm run start:frontend\"",
+    "build:backend": "node init && cd backend && npm install --legacy-peer-deps && npm run build",
+    "build:frontend": "node init && cd frontend && npm install --legacy-peer-deps && npm run build"
   }
 }

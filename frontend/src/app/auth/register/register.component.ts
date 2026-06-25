@@ -1,4 +1,4 @@
-import { Component, signal, inject, computed, OnInit, OnDestroy, NgZone } from '@angular/core';
+import { Component, signal, inject, computed, OnInit, OnDestroy, NgZone, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
@@ -26,7 +26,7 @@ type PasswordStrength = 'weak' | 'medium' | 'strong';
   templateUrl: './register.component.html',
   styleUrl: './register.component.sass',
 })
-export class RegisterComponent implements OnInit, OnDestroy {
+export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
@@ -511,6 +511,32 @@ export class RegisterComponent implements OnInit, OnDestroy {
     }
   }
 
+  ngAfterViewInit() {
+    this.initGoogleSignIn();
+  }
+
+  private googleCodeClient: any;
+
+  async initGoogleSignIn() {
+    try {
+      await loadGoogleSdk();
+      this.googleCodeClient = google.accounts.oauth2.initCodeClient({
+        client_id: environment.googleClientId,
+        scope: 'email profile openid',
+        ux_mode: 'popup',
+        callback: (response: any) => {
+          this.ngZone.run(() => {
+            if (response.code) {
+              this.handleGoogleCode(response.code);
+            }
+          });
+        },
+      });
+    } catch (error) {
+      console.error('Error initializing Google Sign-In:', error);
+    }
+  }
+
   ngOnDestroy() {
     this.subscriptions.unsubscribe();
     if (this.codeExpiryTimer) {
@@ -666,36 +692,18 @@ export class RegisterComponent implements OnInit, OnDestroy {
     this.router.navigate(['/login']);
   }
 
-  async registerWithGoogle() {
-    this.error.set(null);
-    this.isLoading.set(true);
-    try {
-      await loadGoogleSdk();
-      google.accounts.id.initialize({
-        client_id: environment.googleClientId,
-        callback: (response: any) => {
-          this.ngZone.run(() => {
-            this.handleGoogleCredential(response.credential);
-          });
-        },
-      });
-      google.accounts.id.prompt((notification: any) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          this.ngZone.run(() => {
-            this.isLoading.set(false);
-          });
-        }
-      });
-    } catch {
-      this.isLoading.set(false);
-      this.error.set('Google Sign-In is not available. Please try again.');
+  registerWithGoogle() {
+    if (this.googleCodeClient) {
+      this.googleCodeClient.requestCode();
+    } else {
+      this.error.set('Google Sign-In is not initialized. Please refresh.');
     }
   }
 
-  private handleGoogleCredential(credential: string) {
+  private handleGoogleCode(code: string) {
     this.isLoading.set(true);
     this.error.set(null);
-    const sub = this.authService.googleSignIn(credential).subscribe({
+    const sub = this.authService.googleCodeSignIn(code).subscribe({
       next: () => {
         this.isLoading.set(false);
         this.router.navigate(['/home']);
